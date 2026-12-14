@@ -1,0 +1,73 @@
+name: Kubernetes Continuous Deployment
+ 
+on:
+  push:
+    branches:
+      - main
+ 
+jobs:
+  Build:
+    runs-on: ubuntu-latest
+ 
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+ 
+      - name: Docker Login
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_PASSWORD }}
+ 
+      - name: Build and Push Image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./Day-3/
+          push: true
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/node-app:${{ github.sha }}
+  deploy:
+    runs-on: self-hosted
+    needs: Build
+    steps:
+      # - name: Configure kubectl
+      #   uses: azure/setup-kubectl@v4
+ 
+      # - name: Configure kubeconfig
+      #   run: |
+      #     mkdir -p $HOME/.kube
+      #     echo "${{ secrets.KUBE_CONFIG }}" | base64 -d > $HOME/.kube/config
+      #     chmod 600 $HOME/.kube/config
+     
+      - name: Node check
+        run:
+          kubectl get nodes
+   
+     
+      - name: Get Deployment
+        shell: powershell
+        run: |
+          kubectl apply -f "C:\Users\user\New folder (2)\pipelines\day-8\Deployment.yml"
+ 
+      - name: Wait for Deployment
+        shell: powershell
+        run: |
+          Write-Host "Waiting for Kubernetes deployment..."
+          Start-Sleep -Seconds 15
+ 
+      - name: Update Kubernetes Deployment
+        shell: powershell
+        run: |
+          kubectl set image deployment/node-app node-app=nginx:latest
+ 
+      - name: Verify Deployment
+        shell: powershell
+        run: |
+          Write-Host "Waiting for rollout to complete..."
+          kubectl rollout status deployment/node-app --timeout=180s
+ 
+          Write-Host "Checking pods..."
+          kubectl get pods
+ 
+          Write-Host "Checking deployment..."
+          kubectl get deployments
+          
