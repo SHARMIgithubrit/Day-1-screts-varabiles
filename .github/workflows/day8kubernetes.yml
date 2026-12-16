@@ -70,4 +70,4 @@ jobs:
  
           Write-Host "Checking deployment..."
           kubectl get deployments
-          
+ 
